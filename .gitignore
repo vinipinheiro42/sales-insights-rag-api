@@ -1,0 +1,29 @@
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Segredos & configuracoes locais
+.env
+.env.local
+
+# Banco SQLite gerado localmente
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db
+
+# Documentos PDF locais
+*.pdf
+
+# IDEs & SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

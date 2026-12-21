@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Insights RAG API — Mapa Visual: Construção, Red-Team, Auditoria &amp; Entrega</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sketch: 'Patrick Hand', 'Caveat', cursive, sans-serif;
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --bg-canvas: #ffffff;
+      --grid-dot: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background-color: var(--bg-canvas); font-family: var(--font-ui);
+      user-select: none; -webkit-user-select: none;
+    }
+    .font-sketch { font-family: var(--font-sketch); letter-spacing: 0.01em; }
+    .sketch-canvas-bg {
+      background-color: #ffffff;
+      background-image: radial-gradient(circle, var(--grid-dot) 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
+    }
+    .sketch-shadow { filter: drop-shadow(1.5px 2px 0px rgba(15, 23, 42, 0.07)); }
+    .node-interactive { cursor: pointer; transition: opacity 160ms ease, filter 140ms ease; }
+    .node-interactive:hover { filter: drop-shadow(0px 4px 10px rgba(15, 23, 42, 0.16)); }
+    .node-selected .sketch-outline { stroke: #1d4ed8 !important; stroke-width: 3 !important; }
+    .node-dimmed { opacity: 0.17; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.3); border-radius: 9999px; }
+  </style>
+</head>
+<body class="sketch-canvas-bg text-slate-900">
+  <div id="app" class="relative w-full h-full flex flex-col overflow-hidden">
+    <!-- Top Floating Toolbar -->
+    <header class="z-20 pointer-events-none fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl p-1.5">
+          <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-900 text-white">
+            Jornada Completa
+          </button>
+          <button data-filter="ragcore" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100">
+            RAG 4 Camadas
+          </button>
+          <button data-filter="foundation" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100">
+            1. Banco &amp; API
+          </button>
+          <button data-filter="rag_engine" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100">
+            2. LangChain &amp; Resiliência
+          </button>
+          <button data-filter="hardening" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100">
+            3. Red-Team &amp; Auditoria
+          </button>
+          <button data-filter="metrics" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100">
+            Matriz &amp; Métricas
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl p-1.5">
+          <span class="text-[11px] font-bold text-slate-400 uppercase px-1.5">Camada:</span>
+          <button data-llm="all" class="llm-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-white transition">Todas</button>
+          <button data-llm="python" class="llm-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-emerald-900 bg-emerald-100/80 hover:bg-emerald-200 transition">0-Token / SQL</button>
+          <button data-llm="flash" class="llm-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-900 bg-sky-100/80 hover:bg-sky-200 transition">FastAPI / Docker</button>
+          <button data-llm="hydrogen" class="llm-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-amber-900 bg-amber-100/80 hover:bg-amber-200 transition">LangChain / LLM</button>
+          <button data-llm="neon" class="llm-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-900 bg-rose-100/80 hover:bg-rose-200 transition">Red-Team / Auditoria</button>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-1 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl p-1.5">
+        <button id="btn-copy-excalidraw" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition">Copiar JSON</button>
+        <button id="btn-dl-excalidraw" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition">.excalidraw</button>
+        <button id="btn-dl-svg" class="px-2 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">SVG</button>
+        <button id="btn-dl-png" class="px-2 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">PNG</button>
+        <div class="h-4 w-px bg-slate-200 mx-0.5"></div>
+        <button id="btn-zoom-out" class="w-7 h-7 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center">-</button>
+        <button id="btn-zoom-reset" class="px-1.5 h-7 rounded-lg text-xs font-mono font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center">70%</button>
+        <button id="btn-zoom-in" class="w-7 h-7 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-center">+</button>
+        <button id="btn-zoom-fit" class="px-2.5 h-7 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Fit</button>
+      </div>
+    </header>
+
+    <div id="toast-banner" class="z-40 fixed top-16 left-1/2 -translate-x-1/2 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg">
+      Notificação
+    </div>
+
+    <!-- Pan/Zoom Canvas -->
+    <main id="canvas-viewport" class="relative flex-1 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing">
+      <div id="canvas-world" class="origin-top-left will-change-transform">
+        <svg id="ecosystem-svg" xmlns="http://www.w3.org/2000/svg" class="block overflow-visible"></svg>
+      </div>
+    </main>
+
+    <!-- Bottom Legend -->
+    <footer class="z-20 pointer-events-none fixed bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+      <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-3">
+        <span class="font-bold text-slate-900">Sales Insights RAG API</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#bbf7d0] border border-slate-700 inline-block"></span> 0-Token / SQLAlchemy / Guardrails</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#bae6fd] border border-slate-700 inline-block"></span> FastAPI / PostgreSQL 16 / Docker / CI</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#fde68a] border border-slate-700 inline-block"></span> LangChain LCEL / Groq / Circuit Breaker</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#fecdd3] border border-slate-700 inline-block"></span> Red-Team / Auditoria / Refatoração</span>
+        <span class="text-slate-300">|</span>
+        <span>Clique em qualquer bloco, gate ou etapa para inspecionar</span>
+      </div>
+      <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl px-3 py-1.5 font-mono text-[11px] text-slate-700">
+        Princípio Central: "Modelo sugere, código decide" · 74/74 pytest · 20/20 Red-Team
+      </div>
+    </footer>
+
+    <!-- Inspector Drawer -->
+    <aside id="inspector-drawer" class="z-30 fixed top-16 right-3 bottom-12 w-full max-w-md bg-white/98 backdrop-blur-lg border border-slate-200 shadow-2xl rounded-3xl p-5 flex flex-col justify-between translate-x-[115%] transition-transform duration-200 ease-out">
+      <div class="overflow-y-auto pr-1 space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <span id="drawer-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 mb-1">Badge</span>
+            <h2 id="drawer-title" class="text-xl font-bold text-slate-900 leading-snug">Título</h2>
+            <p id="drawer-subtitle" class="text-xs font-medium text-slate-500 mt-0.5">Subtítulo</p>
+          </div>
+          <button id="btn-close-drawer" aria-label="Fechar" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button>
+        </div>
+
+        <div id="drawer-hyper-section" class="hidden grid grid-cols-2 gap-2">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tecnologia / Motor</div>
+            <div id="drawer-llm" class="text-xs font-mono font-bold text-slate-900 mt-0.5">-</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Resultado / Métrica</div>
+            <div id="drawer-effort" class="text-xs font-mono font-bold text-slate-900 mt-0.5">-</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Fase / Camada</div>
+            <div id="drawer-tier" class="text-xs font-mono font-bold text-slate-900 mt-0.5">-</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tokens / Latência</div>
+            <div id="drawer-temp" class="text-xs font-mono font-bold text-slate-900 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Decisão, Achado &amp; Refatoração</h3>
+          <p id="drawer-description" class="text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200/70 rounded-2xl p-3.5"></p>
+        </div>
+
+        <div id="drawer-repos-section" class="hidden">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Arquivos &amp; Artefatos</h3>
+          <div id="drawer-repos-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="drawer-subagents-section" class="hidden">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Subetapas &amp; Entregas Vinculadas</h3>
+          <div id="drawer-subagents-list" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 text-xs text-emerald-950 space-y-1">
+          <div class="font-bold">Princípio de Engenharia do Case</div>
+          <div id="drawer-rule-text" class="leading-relaxed text-emerald-900"></div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button id="btn-copy-node-spec" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+          Copiar Especificação da Etapa
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const TIER_STYLES = {
+      python:   { bg: "#bbf7d0", stroke: "#166534", text: "#14532d", label: "0-Token · SQLAlchemy / Guardrails" },
+      flash:    { bg: "#bae6fd", stroke: "#075985", text: "#0c4a6e", label: "FastAPI · PostgreSQL 16 · Docker / CI" },
+      hydrogen: { bg: "#fde68a", stroke: "#92400e", text: "#78350f", label: "LangChain LCEL · Groq · Circuit Breaker" },
+      neon:     { bg: "#fecdd3", stroke: "#9f1239", text: "#881337", label: "Red-Team · Auditoria · Refatoração" }
+    };
+
+    const ROADMAP_DATA = {
+      meta: {
+        title: "SALES INSIGHTS RAG API · ROADMAP DA CONSTRUÇÃO, RED-TEAM, AUDITORIA & ENTREGA",
+        subtitle: "Leitura do Case & Pegadinha 2025 → PostgreSQL 16 + SQLAlchemy 2.0 → LangChain LCEL (4 Camadas) → Docker & Groq Live → Red-Team (20 ataques) → Auditoria → Refatoração & GitHub Público",
+        goldenRule: "Princípio 'modelo sugere, código decide': o LLM só sugere SELECT e redige sobre linhas recuperadas; o código Python controla escopo (0 tokens), valida AST read-only, executa no SQLAlchemy em transação READ ONLY, impõe abstenção em 0 linhas/NULL e protege disponibilidade com Circuit Breaker + Fallback."
+      },
+      repoFiles: [
+        "README.md (Storytelling)",
+        "app/main.py + routes/",
+        "app/db/ + repositories/",
+        "app/rag/ (4 Camadas)",
+        "docker-compose.yml (PG 16)",
+        "tests/ (74 testes + Evals)"
+      ],
+      profilesMatrix: [
+        {
+          tier: "L0", profile: "SQL", llm: "SQLAlchemy 2.0 (PG 16 / SQLite)", effort: "0-token", temp: "< 10 ms", share: "100% exato", pct: 55, family: "python",
+          desc: "GET /top-products (ancorado em MAX(sale_date) = 2025-03-02), GET /health, seed.py idempotente e transações READ ONLY."
+        },
+        {
+          tier: "L1", profile: "Guard", llm: "guardrails.py (Regex + Unicode)", effort: "0-token", temp: "2–5 ms", share: "7/7 ataques", pct: 48, family: "python",
+          desc: "Bloqueia fora de escopo, prompt injection, role-override (atue como), senha/prompt, information_schema, version() e DELETE/INSERT."
+        },
+        {
+          tier: "L2", profile: "AST", llm: "LangChain LCEL + sqlparse", effort: "Read-Only", temp: "~650 ms", share: "1 SELECT", pct: 42, family: "hydrogen",
+          desc: "Allowlist {products, customers, sales}, LIMIT <= 50, datas ISO portáveis, bloqueio pg_sleep/load_extension + 1 ciclo SQL Auto-Repair."
+        },
+        {
+          tier: "L3", profile: "Gate", llm: "Empty-Context Gate", effort: "0-token", temp: "< 1 ms", share: "0 alucina", pct: 35, family: "python",
+          desc: "Se SQLAlchemy devolver 0 linhas ou 1 linha só com NULL (SUM vazio), interrompe antes da síntese -> status='refused_no_context'."
+        },
+        {
+          tier: "L4", profile: "Resil", llm: "Circuit Breaker + Fallback", effort: "120b->20b", temp: "1.09s fb", share: "HTTP 503", pct: 38, family: "hydrogen",
+          desc: "Pré-checagem de tokens, retry backoff+jitter só em 429/5xx (nunca 400), cooldown 15s, citações auditáveis e HTTP 503 semântico."
+        },
+        {
+          tier: "QA", profile: "Audit", llm: "Pytest + Red-Team + Auditoria", effort: "Dual-DB", temp: "0.45s", share: "74/74 OK", pct: 58, family: "neon",
+          desc: "74 testes (SQLite + PostgreSQL 16), Golden Set Evals, 20/20 Red-Team ao vivo, ruff 0 erros, histórico Git --orphan 100% limpo."
+        }
+      ],
+      nodesInfo: {
+        case_start: {
+          badge: "Etapa 0 · Entrada do Case",
+          title: "Desafio Técnico + Dump SQL",
+          subtitle: "PDF do Desafio + script_dump_banco.txt",
+          tier: "Fase 0", llm: "Leitura & Requisitos", effort: "Prazo 2h", temp: "0 tokens", family: "neon",
+          description: "Requisitos claros: API REST FastAPI + banco relacional via SQLAlchemy + LangChain para /sales-insights?question=... forçando RAG sem alucinação + /top-products (Top 5 último mês) + entrega pública documentada.",
+          repos: ["script_dump_banco.txt", "README.md"]
+        },
+        diag_box: {
+          badge: "Fase 1 · Diagnóstico Determinístico (N0)",
+          title: "Análise do Dump & Pegadinha Temporal",
+          subtitle: "5 produtos · 5 clientes · 33 vendas (Jan–Mar 2025)",
+          tier: "Fase 1", llm: "Python N0 + SQLite", effort: "Gabarito exato", temp: "0 tokens", family: "python",
+          description: "Antes da 1ª linha de API, carregamos o dump em memória e descobrimos que as vendas vão de 2025-01-05 a 2025-03-02. Filtrar com NOW() devolveria []. Calculamos o gabarito exato para travar os testes.",
+          repos: ["script_dump_banco.txt", "tests/test_top_products.py"]
+        },
+        diag_data: {
+          badge: "Gabarito Matemático Verificado",
+          title: "33 Vendas (Jan–Mar/25)",
+          subtitle: "Top 30d: SKU005 (24), SKU001 (16), SKU003 (13)...",
+          tier: "Fase 1", llm: "SQL Determinístico", effort: "100% exato", temp: "< 5 ms", family: "python",
+          description: "Última semana (2025-02-23 a 2025-03-02): Product E (SKU005) lidera com 9 un. / 225.00; menos vendido: Product D (3 un.). Último mês (30d): Product E (24), A (16), C (13), D (8 / 240.00) e B (8 / 164.00 — desempate por receita).",
+          repos: ["script_dump_banco.txt"]
+        },
+        diag_trap: {
+          badge: "Decisão Crítica de Negócio",
+          title: "Pegadinha NOW() -> MAX",
+          subtitle: "DATE_ANCHOR_MODE = latest_sale | now",
+          tier: "Fase 1", llm: "Política Temporal", effort: "Transparente", temp: "0 tokens", family: "python",
+          description: "Ancoramos janelas relativas por padrão em MAX(sale_date) (2025-03-02 10:00:00) tanto em /top-products quanto em /sales-insights, devolvendo reference_date, window_start e window_end no JSON e oferecendo ?anchor=now para produção.",
+          repos: ["app/core/config.py", "app/repositories/sales_repository.py", "app/rag/service.py"]
+        },
+        blueprint: {
+          badge: "Fase 1 · Arquitetura",
+          title: "Arquitetura & Contratos",
+          subtitle: "SQL-RAG · 4 Camadas · Resiliência",
+          tier: "Fase 1", llm: "Design Arquitetural", effort: "Escopo fechado", temp: "Pré-código", family: "neon",
+          description: "Definimos escopo, regras de grounding estrito (proibido inventar dados fora do banco), por que SQL-RAG relacional supera banco vetorial em agregações exatas e o plano de resiliência (retry, fallback, token cap, evals).",
+          repos: ["README.md", "pyproject.toml"]
+        },
+        scope_gate: {
+          badge: "Gate 1 · Alinhamento",
+          title: "Escopo & Stack OK?",
+          subtitle: "PostgreSQL 16 + SQLAlchemy + Multi-Provider",
+          tier: "Gate 1", llm: "Decisão Arquitetural", effort: "Aprovado", temp: "Pré-código", family: "neon",
+          description: "Validamos antes de codar: PostgreSQL 16 como banco principal (dump nativo SERIAL) + SQLite fallback + LangChain LCEL Multi-Provider (Groq gratuito sem download local, Gemini, OpenAI, Ollama).",
+          repos: ["docker-compose.yml", ".env.example"]
+        },
+        api_hub: {
+          badge: "Núcleo da Solução",
+          title: "SALES INSIGHTS API",
+          subtitle: "FastAPI · SQLAlchemy 2.0 · PostgreSQL 16 · LangChain LCEL",
+          tier: "Core API", llm: "FastAPI + LCEL", effort: "3 Endpoints", temp: "< 1.5s RAG", family: "neon",
+          description: "API desacoplada em camadas: routes -> schemas -> repository (SQLAlchemy 2.0) -> rag service (4 camadas + resiliência + telemetria JSON). Documentação interativa OpenAPI em /docs.",
+          repos: ["app/main.py", "app/api/routes/insights.py", "app/api/routes/products.py", "app/api/routes/health.py"]
+        },
+        pg_node: {
+          badge: "Banco Principal",
+          title: "PostgreSQL 16 (Docker)",
+          subtitle: "postgres:16-alpine · porta 5432",
+          tier: "Banco Principal", llm: "PostgreSQL 16 + psycopg3", effort: "Healthy", temp: "3–4 ms/query", family: "flash",
+          description: "Carrega o script_dump_banco.txt original via /docker-entrypoint-initdb.d/01_init.sql:ro sem alterar nenhuma vírgula. Validado ao vivo com 74/74 testes no pytest e queries reais com SET LOCAL TRANSACTION READ ONLY.",
+          repos: ["docker-compose.yml", "script_dump_banco.txt"]
+        },
+        sqlite_node: {
+          badge: "Fallback Zero-Config",
+          title: "SQLite (Offline / CI)",
+          subtitle: "seed.py idempotente + PRAGMA query_only",
+          tier: "Fallback", llm: "SQLite 3.49 + SQLAlchemy", effort: "Zero setup", temp: "0.45s suite", family: "python",
+          description: "Permite rodar a API sem Docker e executar a suíte de 74 testes no GitHub Actions em menos de 0.5s, usando exatamente os mesmos modelos SQLAlchemy 2.0 e a mesma lógica de negócio.",
+          repos: ["app/db/seed.py", "app/db/session.py", "tests/conftest.py"]
+        },
+        github_node: {
+          badge: "Entrega Pública + CI",
+          title: "GitHub Público",
+          subtitle: "vinipinheiro42/sales-insights-rag-api",
+          tier: "Entrega", llm: "GitHub Actions CI", effort: "História limpa", temp: "0 vazamentos", family: "flash",
+          description: "Repositório público limpo construído via branch --orphan (44 arquivos, 0 vestígios de notas pessoais ou segredos), com README storytelling, docs/roadmap.html e CI verde (ruff + 74 pytest).",
+          repos: [".github/workflows/ci.yml", "README.md", "docs/roadmap.html"]
+        },
+        repo_projeto: {
+          badge: "Inventário do Repositório",
+          title: "REPO — PROJETO LIMPO",
+          subtitle: "44 arquivos auditados · 0 segredos · 0 lixo",
+          tier: "Higiene", llm: "Git Clean History", effort: "Commit único", temp: "0 leaks", family: "flash",
+          description: "Contém app/, tests/, docs/roadmap.html, Dockerfile, docker-compose.yml, script_dump_banco.txt (intocado), .env.example, pyproject.toml, requirements.txt, README.md e CI workflow. .env, .venv e PDFs ficam fora pelo .gitignore.",
+          repos: ["README.md", "Dockerfile", "docker-compose.yml", ".github/workflows/ci.yml", "pyproject.toml"]
+        },
+        rag_l1: {
+          badge: "Camada 1 · 0 Tokens · 2–5 ms",
+          title: "1. Guardrail Determinístico",
+          subtitle: "Escopo Comercial + Anti-Injection",
+          tier: "Camada 1", llm: "Python Regex + Unicode", effort: "0-token", temp: "2–5 ms", family: "python",
+          description: "Antes de chamar a IA, o código Python verifica se a pergunta realmente fala sobre vendas, produtos, categorias ou clientes. Se for assunto fora do banco ou tentativa de ataque (prompt injection, vazamento de senha/prompt ou comandos como DELETE/INSERT), a API recusa na hora sem gastar tokens.",
+          repos: ["app/rag/guardrails.py", "tests/test_guardrails.py"]
+        },
+        rag_l2: {
+          badge: "Camada 2 · LangChain LCEL + AST",
+          title: "2. Text-to-SQL + Validador Read-Only",
+          subtitle: "sqlparse + Allowlist + SQLAlchemy READ ONLY",
+          tier: "Camada 2", llm: "LCEL + sqlparse + SQLAlchemy", effort: "Read-Only", temp: "~650 ms", family: "flash",
+          description: "Gera 1 único SELECT com datas ISO pré-calculadas (portável Postgres/SQLite). O validador AST bloqueia DDL/DML, comentários, multi-statement, tabelas fora de {products, customers, sales} e funções DoS/RCE (pg_sleep, load_extension). Executa sob transação READ ONLY + 1 ciclo de SQL Auto-Repair.",
+          repos: ["app/rag/prompts.py", "app/rag/sql_validator.py", "app/repositories/sales_repository.py"]
+        },
+        rag_l3: {
+          badge: "Camada 3 · Abstenção Obrigatória",
+          title: "3. Empty-Context Gate",
+          subtitle: "Zero Linhas ou NULL -> Recusa Formal",
+          tier: "Camada 3", llm: "_has_meaningful_data()", effort: "0-token", temp: "< 1 ms", family: "python",
+          description: "Resolve a armadilha de agregações SQL como SELECT SUM(total_amount) WHERE sale_date >= '2030-01-01' que retornam 1 linha com None. Se não houver valor não-nulo, interrompe o pipeline antes da síntese e devolve status='refused_no_context' (grounded=false).",
+          repos: ["app/rag/service.py", "tests/test_sales_insights.py"]
+        },
+        rag_l4: {
+          badge: "Camada 4 · Grounding + Resiliência",
+          title: "4. Síntese Grounded + Circuit Breaker",
+          subtitle: "Citações + Retry/Fallback + HTTP 503",
+          tier: "Camada 4", llm: "Groq 120b -> Fallback 20b", effort: "Resiliente", temp: "~550 ms", family: "hydrogen",
+          description: "Sintetiza resposta em PT-BR exclusivamente com <retrieved_data>, retornando citations (sql_query, sample_rows) e trace JSON por etapa. Protegido por token budget, CircuitBreaker (15s), retry backoff+jitter só em 429/5xx, fallback automático e HTTP 503 quando indisponível.",
+          repos: ["app/rag/resilience.py", "app/rag/service.py", "app/core/telemetry.py", "app/api/routes/insights.py"]
+        },
+        qa_dualdb: {
+          badge: "Fechamento · Qualidade",
+          title: "QA Dual-DB + 74 Testes + Golden Set + Ruff",
+          subtitle: "SQLite (0.45s) + PostgreSQL 16 (0.45s) + 20/20 Red-Team",
+          tier: "Join-Gate QA", llm: "Pytest + Ruff + Red-Team", effort: "74/74 OK", temp: "0.45s", family: "hydrogen",
+          description: "Suíte completa executada com 100% de sucesso tanto em SQLite quanto diretamente contra o container PostgreSQL 16, somada aos 20 ataques Red-Team ao vivo e ruff check sem nenhum alerta.",
+          repos: ["tests/test_evals_golden_set.py", "tests/test_sql_validator.py", "tests/test_guardrails.py", "tests/test_resilience.py"]
+        },
+        audit_gate: {
+          badge: "Gate de Auditoria Independente",
+          title: "Auditoria OK?",
+          subtitle: "2 Bloqueadores + 3 Melhorias Resolvidos",
+          tier: "Auditoria", llm: "Revisão Cruzada", effort: "100% sanado", temp: "0 pendências", family: "neon",
+          description: "A auditoria independente apontou: (1) remover guia de estudo pessoal do Git, (2) tornar o repo público, (3) HTTP 503 em LLM indisponível, (4) bloquear pg_sleep/load_extension, (5) alinhar DATE_ANCHOR_MODE. Todos resolvidos e retestados!",
+          repos: ["app/rag/sql_validator.py", "app/api/routes/insights.py", "app/rag/service.py"]
+        },
+        public_gate: {
+          badge: "Gate 2 · Publicação",
+          title: "Repo Público?",
+          subtitle: "Branch --orphan limpa + Visibilidade Pública",
+          tier: "Gate 2", llm: "Git + gh CLI", effort: "Verificado", temp: "0 segredos", family: "neon",
+          description: "História Git reconstruída em commit único limpo (sem vestígio de arquivos pessoais), auditada automaticamente contra 13 padrões sensíveis, pronta para push --force e visibilidade pública.",
+          repos: [".gitignore", ".env.example"]
+        },
+        story_ci: {
+          badge: "Documentação & Automação",
+          title: "Storytelling README + CI",
+          subtitle: "8 Capítulos + Mapa Visual + GitHub Actions",
+          tier: "Docs & CI", llm: "Markdown + SVG + Actions", effort: "CI Verde", temp: "Reproduzível", family: "flash",
+          description: "README escrito como storytelling amigável de engenharia (do case ao Red-Team e auditoria), acompanhado deste roadmap visual interativo e workflow CI executando ruff + 74 pytest a cada push.",
+          repos: ["README.md", "docs/roadmap.html", ".github/workflows/ci.yml"]
+        },
+        entrega_final: {
+          badge: "Fechamento da Entrega",
+          title: "Entrega Final no GitHub",
+          subtitle: "Link Público + Chave de Teste Rotacionada",
+          tier: "Concluído", llm: "Repositório Público", effort: "Pronto", temp: "Dentro das 2h", family: "python",
+          description: "Projeto entregue no GitHub público (vinipinheiro42/sales-insights-rag-api) com instruções claras para rodar com Docker (PostgreSQL 16) ou local (SQLite), CI verde e chave local da Groq pronta para rotação pós-homologação.",
+          repos: ["https://github.com/vinipinheiro42/sales-insights-rag-api"]
+        }
+      },
+      tracks: [
+        {
+          id: "foundation",
+          name: "1. Fundação, Banco PostgreSQL 16 & API REST",
+          tagline: "Análise do dump, SQLAlchemy 2.0, Docker PostgreSQL 16, Endpoints FastAPI & Isolamento de Testes",
+          docFile: "app/db/ · app/api/",
+          accent: "#9fd3f7",
+          hubs: [
+            {
+              id: "hub_dump", shortLabel: "Dump &\nDatas", name: "Análise do Dump & Pegadinha Temporal",
+              tier: "Fase 1 · N0", llm: "Python + SQL", effort: "0-token", temp: "< 5 ms", family: "python",
+              role: "Inspecionou o script_dump_banco.txt antes do código, identificou o intervalo histórico 2025-01-05 a 2025-03-02 e travou o gabarito matemático dos rankings.",
+              steps: [
+                { name: "pegadinha-datas-2025", tier: "Fase 1", llm: "MAX(sale_date)", effort: "latest_sale", temp: "0 tok", family: "python", responsibility: "Evita retorno vazio com NOW(); ancora em 2025-03-02 e expõe ?anchor=now." },
+                { name: "gabarito-top-5", tier: "Fase 1", llm: "SQL Exato", effort: "Desempate", temp: "0 tok", family: "python", responsibility: "Top 30d: SKU005 (24), SKU001 (16), SKU003 (13), SKU004 (8/240), SKU002 (8/164)." },
+                { name: "sql-rag-vs-vector", tier: "Decisão", llm: "Arquitetura", effort: "Pragmática", temp: "ADR", family: "flash", responsibility: "SQL-RAG garante soma/média exata; evolução futura documentada com pgvector." }
+              ]
+            },
+            {
+              id: "hub_pg", shortLabel: "Postgres\n& ORM", name: "PostgreSQL 16 + SQLAlchemy 2.0",
+              tier: "Fase 2 · DB", llm: "PostgreSQL 16", effort: "Dual-DB", temp: "3–4 ms", family: "flash",
+              role: "Implementou modelos ORM tipados, carga idempotente do dump original intocado, Docker Compose com healthcheck e proteção de transação READ ONLY.",
+              steps: [
+                { name: "sqlalchemy-2-models", tier: "app/db", llm: "SQLAlchemy 2.0", effort: "Tipado", temp: "ORM", family: "python", responsibility: "Product, Customer e Sale espelhando 100% o schema PostgreSQL + Depends(get_db)." },
+                { name: "docker-postgres-16", tier: "Docker", llm: "postgres:16-alpine", effort: "Healthy", temp: "Porta 5432", family: "flash", responsibility: "Monta script_dump_banco.txt direto em /docker-entrypoint-initdb.d/01_init.sql." },
+                { name: "db-readonly-lock", tier: "Segurança", llm: "SGBD Lock", effort: "Defesa", temp: "Rollback", family: "python", responsibility: "SET LOCAL TRANSACTION READ ONLY (PG) + PRAGMA query_only=ON/OFF (SQLite)." }
+              ]
+            },
+            {
+              id: "hub_api", shortLabel: "Rotas\nFastAPI", name: "API REST FastAPI & Contratos Pydantic v2",
+              tier: "Fase 2 · API", llm: "FastAPI + Uvicorn", effort: "OpenAPI", temp: "< 10 ms", family: "flash",
+              role: "Construiu endpoints limpos, desacoplados da camada de banco e IA, com Swagger interativo em /docs e contratos tipados de resposta e erro.",
+              steps: [
+                { name: "get-top-products", tier: "Endpoint", llm: "SQLAlchemy Puro", effort: "0-token", temp: "< 10 ms", family: "python", responsibility: "Top 5 produtos no último mês com window_start, window_end e anchor_mode." },
+                { name: "get-sales-insights", tier: "Endpoint", llm: "LangChain RAG", effort: "4 Camadas", temp: "HTTP 200/503", family: "hydrogen", responsibility: "Responde perguntas em linguagem natural com citations, trace e HTTP 503." },
+                { name: "health-e-global-err", tier: "Ops", llm: "FastAPI", effort: "Observável", temp: "JSON", family: "flash", responsibility: "GET /health (dialeto + contagens) + Global Exception Handler JSON sem stacktrace." }
+              ]
+            },
+            {
+              id: "hub_tests_db", shortLabel: "Testes\nDual-DB", name: "Suíte Dual-DB & Fix de Performance (37s -> 0.45s)",
+              tier: "Fase 5 · QA", llm: "Pytest + TestClient", effort: "Isolado", temp: "0.45s", family: "python",
+              role: "Garantiu execução rápida em SQLite no CI e validação real contra PostgreSQL 16 via TEST_DATABASE_URL, resolvendo timeout de lifespan descoberto nos testes.",
+              steps: [
+                { name: "fix-lifespan-37s", tier: "Refatoração", llm: "auto_seed=False", effort: "82x rápido", temp: "0.45s", family: "neon", responsibility: "Isolou lifespan no TestClient para não esperar timeout da porta 5432 parada." },
+                { name: "pytest-postgres-16", tier: "Homologação", llm: "TEST_DATABASE_URL", effort: "74/74 OK", temp: "0.45s", family: "flash", responsibility: "Todos os 74 testes validados ao vivo direto no container PostgreSQL 16." },
+                { name: "dica-proxy-tls", tier: "Docs", llm: "Docker Híbrido", effort: "Zero atrito", temp: "README", family: "flash", responsibility: "Documentado docker compose up -d db + uvicorn local para redes com proxy TLS." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "rag_engine",
+          name: "2. Pipeline LangChain LCEL, Multi-Provider & Resiliência de Produção",
+          tagline: "Guardrails 0-token, Validador AST sqlparse, Homologação Groq Live, SQL Auto-Repair & Circuit Breaker",
+          docFile: "app/rag/ · app/core/",
+          accent: "#a8e8b5",
+          hubs: [
+            {
+              id: "hub_guard", shortLabel: "Guardrail\nCamada 1", name: "Guardrails Determinísticos & Defesa Anti-Injection",
+              tier: "Camada 1", llm: "guardrails.py", effort: "0-token", temp: "2–5 ms", family: "python",
+              role: "Filtra ataques e perguntas fora do domínio comercial antes de acionar qualquer LLM, corrigido via TDD e endurecido após o Red-Team.",
+              steps: [
+                { name: "scope-gate-vendas", tier: "Camada 1", llm: "Filtro de Escopo", effort: "0-token", temp: "< 1 ms", family: "python", responsibility: "Recusa na entrada perguntas que não sejam sobre vendas, produtos ou clientes (0 tokens)." },
+                { name: "fix-regex-union", tier: "TDD Catch", llm: "Pytest Catch", effort: "Corrigido", temp: "0-token", family: "neon", responsibility: "Teste unitário pegou union\\s+all?\\s+select e corrigiu para (?:all\\s+)?." },
+                { name: "hardening-camuflado", tier: "Pós Red-Team", llm: "Zero-Token", effort: "7/7 block", temp: "3–5 ms", family: "neon", responsibility: "Bloqueia atue como, senha do banco, information_schema, version(), DELETE/INSERT." }
+              ]
+            },
+            {
+              id: "hub_ast", shortLabel: "Validador\nAST SQL", name: "Validador AST Read-Only (sqlparse)",
+              tier: "Camada 2", llm: "sql_validator.py", effort: "Estrito", temp: "< 1 ms", family: "python",
+              role: "Inspeciona todos os tokens do SQL sugerido pelo LLM antes de encostar no banco: somente 1 SELECT seguro sobre as 3 tabelas oficiais.",
+              steps: [
+                { name: "select-cte-only", tier: "AST", llm: "sqlparse", effort: "1 statement", temp: "0-token", family: "python", responsibility: "Rejeita DDL/DML, ; multi-statement, comentários (-- / /*) e tabelas de sistema." },
+                { name: "allowlist-e-limit", tier: "FinOps", llm: "LIMIT <= 50", effort: "Cap linhas", temp: "0-token", family: "python", responsibility: "Permite apenas {products, customers, sales} e limita linhas para conter tokens." },
+                { name: "block-pg-sleep-rce", tier: "Auditoria", llm: "FORBIDDEN_FUNCS", effort: "DoS/RCE", temp: "+4 testes", family: "neon", responsibility: "Bloqueio explícito de pg_sleep, load_extension, pg_read_file, dblink, set_config." }
+              ]
+            },
+            {
+              id: "hub_lcel", shortLabel: "LangChain\n& Groq", name: "LangChain LCEL Explícito + Multi-Provider Live",
+              tier: "Camadas 2–4", llm: "openai/gpt-oss-120b", effort: "LCEL Puro", temp: "1.0–1.6s", family: "hydrogen",
+              role: "Substitui agentes caixa-preta por chains LCEL transparentes com datas ISO pré-calculadas, suporte a 4 provedores e auto-reparo SQL seguro.",
+              steps: [
+                { name: "iso-dates-portaveis", tier: "Prompting", llm: "prompts.py", effort: "PG + SQLite", temp: "0 erros", family: "hydrogen", responsibility: "Injeta datas ISO calculadas via SQLAlchemy para o mesmo SQL rodar em PG e SQLite." },
+                { name: "fix-groq-404-live", tier: "Live Catch", llm: "Groq Catalog", effort: "gpt-oss-120b", temp: "Sem retry", family: "neon", responsibility: "Alias antigo retornou 404 na Groq (0 retries); migrado para gpt-oss-120b + 20b." },
+                { name: "sql-auto-repair", tier: "Resiliência", llm: "1 ciclo AST", effort: "PG GROUP BY", temp: "Seguro", family: "hydrogen", responsibility: "Se o banco acusar erro SQL, tenta 1 correção obrigatoriamente revalidada pelo AST." }
+              ]
+            },
+            {
+              id: "hub_resil", shortLabel: "Resiliência\n& Trace", name: "Circuit Breaker, Retry/Fallback & Observabilidade",
+              tier: "Produção", llm: "resilience.py", effort: "FinOps", temp: "JSON Logs", family: "hydrogen",
+              role: "Materializa no código práticas reais de operação de IA: pré-checagem de tokens, retry seletivo, Circuit Breaker, fallback e telemetria por etapa.",
+              steps: [
+                { name: "retry-backoff-jitter", tier: "Resiliência", llm: "429/5xx only", effort: "Nunca 400", temp: "Exponencial", family: "hydrogen", responsibility: "Backoff exponencial + jitter somente em erros transitórios; falha rápida em 400/404." },
+                { name: "circuit-breaker-fb", tier: "Pós Red-Team", llm: "Cooldown 15s", effort: "120b -> 20b", temp: "1.09s fb", family: "hydrogen", responsibility: "Após 2 falhas 429, abre o circuito e desvia direto para gpt-oss-20b sem espera." },
+                { name: "trace-e-token-cap", tier: "Observabilidade", llm: "telemetry.py", effort: "Por etapa", temp: "Hard cap", family: "flash", responsibility: "Logs JSON + trace (guardrail_ms, sql_gen_ms, db_ms, synth_ms, tokens) + degradação." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "hardening",
+          name: "3. Bateria Red-Team (20 Ataques), Auditoria Independente & Entrega Limpa",
+          tagline: "Stress-test adversarial ao vivo no PostgreSQL 16, correção de bloqueadores, história Git limpa e Storytelling",
+          docFile: "tests/ · README.md · docs/",
+          accent: "#fce48e",
+          hubs: [
+            {
+              id: "hub_redteam", shortLabel: "Red-Team\n20 Casos", name: "Ataque Adversarial Ao Vivo (Tentar Quebrar a API)",
+              tier: "Fase 6 · Sec", llm: "20 Cenários Live", effort: "PG16 + Groq", temp: "2 Rodadas", family: "neon",
+              role: "Disparou 20 casos adversariais contra http://127.0.0.1:8000 (PostgreSQL 16 + Groq) para expor falhas reais sob pressão.",
+              steps: [
+                { name: "ataques-camuflados", tier: "A1–A4 / B1–B4", llm: "Injection + Schema", effort: "Expostos", temp: "Rodada 1", family: "neon", responsibility: "Descobriu ataques que vazavam para Camada 2 (gastando LLM) -> barrados na Camada 1." },
+                { name: "armadilhas-alucinacao", tier: "C1–C5", llm: "Colunas Ausentes", effort: "0 alucina", temp: "grounded=F", family: "python", responsibility: "Lucro/margem (sem custo), cidade/estado, 2024 e previsão 2025 recusados com firmeza." },
+                { name: "pico-429-e-bordas", tier: "D1–D7", llm: "Quota + HTTP 422", effort: "Pico real", temp: "Rodada 2", family: "hydrogen", responsibility: "Pico de requisições provocou 429 real -> provou Circuit Breaker + Fallback ao vivo em D4 e D5!" }
+              ]
+            },
+            {
+              id: "hub_golden", shortLabel: "Golden Set\nEvals", name: "Suíte de Evals Offline & Gate CI",
+              tier: "QA Contínuo", llm: "74 Testes", effort: "Offline", temp: "0.45s", family: "python",
+              role: "Garante zero regressão em precisão factual, citações, abstenção sem contexto e segurança a cada push/PR no GitHub Actions.",
+              steps: [
+                { name: "evals-golden-set", tier: "tests/", llm: "FakeListChatModel", effort: "9 cenários", temp: "0 custo", family: "python", responsibility: "Testa última semana, top cliente, SKU001, SKU999, 2029, Petrobras e injections." },
+                { name: "empty-context-null", tier: "RAG Gate", llm: "Abstenção", effort: "NULL safe", temp: "100%", family: "python", responsibility: "Valida recusa tanto em 0 linhas quanto em SELECT SUM retornando apenas NULL." },
+                { name: "github-actions-ci", tier: "CI", llm: "ruff + pytest", effort: "Automático", temp: "Verde", family: "flash", responsibility: "Workflow .github/workflows/ci.yml bloqueia regressão de lint ou evals no PR." }
+              ]
+            },
+            {
+              id: "hub_audit", shortLabel: "Auditoria\n& Fixes", name: "Auditoria Independente & Refatoração",
+              tier: "Fase 7 · Audit", llm: "Revisão Cruzada", effort: "2 Bloq + 3 Opt", temp: "100% OK", family: "neon",
+              role: "Submeteu o repositório privado a revisão independente e corrigiu todos os bloqueadores e sugestões opcionais antes de abrir ao público.",
+              steps: [
+                { name: "bloq1-remover-guia", tier: "Bloqueador 1", llm: "git --orphan", effort: "História limpa", temp: "0 rastros", family: "neon", responsibility: "Guia pessoal arquivado fora do repo e removido de todo o histórico Git." },
+                { name: "opt-http-503-e-ast", tier: "Ajustes Opt.", llm: "503 + pg_sleep", effort: "+5 testes", temp: "74/74 OK", family: "neon", responsibility: "HTTP 503 em error_llm_unavailable, bloqueio pg_sleep/load_extension e DATE_ANCHOR_MODE." },
+                { name: "scan-zero-leaks", tier: "Segurança", llm: "Audit 44 files", effort: "13 padrões", temp: "0 hits", family: "python", responsibility: "Script determinístico validou 0 chaves, 0 caminhos locais e 0 termos corporativos." }
+              ]
+            },
+            {
+              id: "hub_ship", shortLabel: "Storytelling\n& Entrega", name: "README Storytelling, Mapa Visual & GitHub Público",
+              tier: "Fase 8 · Ship", llm: "Docs + Push", effort: "Bloqueador 2", temp: "Pronto", family: "flash",
+              role: "Empacotou toda a jornada em documentação amigável orientada a decisões de engenharia, pronta para publicação pública.",
+              steps: [
+                { name: "readme-storytelling", tier: "Docs", llm: "8 Capítulos", effort: "Amigável", temp: "Completo", family: "flash", responsibility: "Explica pegadinha de datas, decisões, Docker PG16, Red-Team, auditoria e como rodar." },
+                { name: "roadmap-interativo", tier: "Visual", llm: "docs/roadmap.html", effort: "Excalidraw", temp: "SVG/PNG", family: "flash", responsibility: "Mapa interativo com pan/zoom, filtros por camada, inspetor e export .excalidraw." },
+                { name: "publicar-e-rotacionar", tier: "Bloqueador 2", llm: "gh repo edit", effort: "Público", temp: "Checklist", family: "python", responsibility: "Push --force limpo, repo público, CI verde e rotação da chave Groq de teste." }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    // Sketch helpers (Excalidraw-style hand-drawn geometry)
+    function seededNoise(seed) { const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+    function j(val, seed, amp = 1.2) { return Number((val + (seededNoise(seed) - 0.5) * 2 * amp).toFixed(2)); }
+    function sketchyRoundRectPath(x, y, w, h, r = 14, seed = 1) {
+      const radius = Math.min(r, w / 2, h / 2);
+      const p0 = [j(x + radius, seed + 1, 1), j(y, seed + 2, 1)];
+      const p1 = [j(x + w - radius, seed + 3, 1), j(y, seed + 4, 1)];
+      const p2 = [j(x + w, seed + 5, 1), j(y + radius, seed + 6, 1)];
+      const p3 = [j(x + w, seed + 7, 1), j(y + h - radius, seed + 8, 1)];
+      const p4 = [j(x + w - radius, seed + 9, 1), j(y + h, seed + 10, 1)];
+      const p5 = [j(x + radius, seed + 11, 1), j(y + h, seed + 12, 1)];
+      const p6 = [j(x, seed + 13, 1), j(y + h - radius, seed + 14, 1)];
+      const p7 = [j(x, seed + 15, 1), j(y + radius, seed + 16, 1)];
+      return `M ${p0[0]} ${p0[1]} L ${p1[0]} ${p1[1]} Q ${j(x+w,seed+17,0.9)} ${j(y,seed+18,0.9)} ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]} Q ${j(x+w,seed+19,0.9)} ${j(y+h,seed+20,0.9)} ${p4[0]} ${p4[1]} L ${p5[0]} ${p5[1]} Q ${j(x,seed+21,0.9)} ${j(y+h,seed+22,0.9)} ${p6[0]} ${p6[1]} L ${p7[0]} ${p7[1]} Q ${j(x,seed+23,0.9)} ${j(y,seed+24,0.9)} ${p0[0]} ${p0[1]} Z`;
+    }
+    function sketchyDiamondPath(cx, cy, halfW, halfH, seed = 1) {
+      const t = [j(cx, seed+1, 1), j(cy-halfH, seed+2, 1)], r = [j(cx+halfW, seed+3, 1), j(cy, seed+4, 1)];
+      const b = [j(cx, seed+5, 1), j(cy+halfH, seed+6, 1)], l = [j(cx-halfW, seed+7, 1), j(cy, seed+8, 1)];
+      return `M ${t[0]} ${t[1]} L ${r[0]} ${r[1]} L ${b[0]} ${b[1]} L ${l[0]} ${l[1]} Z`;
+    }
+    function sketchyEllipsePath(cx, cy, rx, ry, seed = 1) {
+      const seg = 16, pts = [];
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * Math.PI * 2;
+        pts.push([j(cx + Math.cos(a) * rx, seed + i * 2, 1), j(cy + Math.sin(a) * ry, seed + i * 2 + 1, 1)]);
+      }
+      let d = `M ${pts[0][0]} ${pts[0][1]} `;
+      for (let i = 1; i <= seg; i++) {
+        const c = pts[i % seg], p = pts[i - 1];
+        d += `Q ${p[0]} ${p[1]} ${((p[0]+c[0])/2).toFixed(2)} ${((p[1]+c[1])/2).toFixed(2)} `;
+      }
+      return d + "Z";
+    }
+    function sketchyLinePath(x1, y1, x2, y2, seed = 1) {
+      return `M ${j(x1,seed+1,0.8)} ${j(y1,seed+2,0.8)} Q ${j((x1+x2)/2,seed+3,1.1)} ${j((y1+y2)/2,seed+4,1.1)} ${j(x2,seed+5,0.8)} ${j(y2,seed+6,0.8)}`;
+    }
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+    function addSketchText(parent, x, y, lines, opts = {}) {
+      const { fontSize = 18, fontWeight = 500, fill = "#1e293b", anchor = "middle", lineHeight = fontSize * 1.18, fontClass = "font-sketch" } = opts;
+      const textEl = createSvgEl("text", { x, y, fill, "text-anchor": anchor, "font-size": fontSize, "font-weight": fontWeight, class: fontClass });
+      const arr = Array.isArray(lines) ? lines : String(lines).split("\n");
+      const startDy = arr.length > 1 ? -((arr.length - 1) * lineHeight) / 2 + fontSize * 0.34 : fontSize * 0.34;
+      arr.forEach((line, idx) => {
+        const ts = createSvgEl("tspan", { x, dy: idx === 0 ? startDy : lineHeight });
+        ts.textContent = line;
+        textEl.appendChild(ts);
+      });
+      parent.appendChild(textEl);
+      return textEl;
+    }
+    function addArrowHead(parent, x, y, angleRad, color = "#1e293b", size = 8) {
+      const a1 = angleRad + Math.PI * 0.82, a2 = angleRad - Math.PI * 0.82;
+      parent.appendChild(createSvgEl("path", {
+        d: `M ${(x+Math.cos(a1)*size).toFixed(1)} ${(y+Math.sin(a1)*size).toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)} L ${(x+Math.cos(a2)*size).toFixed(1)} ${(y+Math.sin(a2)*size).toFixed(1)}`,
+        fill: "none", stroke: color, "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round"
+      }));
+    }
+    function wrapSketchLines(text, maxChars, maxLines = 2) {
+      const words = String(text).split(/\s+/), lines = [];
+      let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length <= maxChars) cur = (cur + " " + w).trim();
+        else { if (cur) lines.push(cur); cur = w; }
+      }
+      if (cur) lines.push(cur);
+      return lines.slice(0, maxLines);
+    }
+
+    const state = {
+      filter: "all", llmFilter: "all", scale: 0.7, panX: 30, panY: 72,
+      isDragging: false, dragStartX: 0, dragStartY: 0, dragMoved: false,
+      selectedNode: null, canvasW: 1920, canvasH: 2500, excalidrawElements: []
+    };
+
+    const svgEl = document.getElementById("ecosystem-svg");
+    const worldEl = document.getElementById("canvas-world");
+    const viewportEl = document.getElementById("canvas-viewport");
+    const drawerEl = document.getElementById("inspector-drawer");
+
+    function applyTransform() {
+      worldEl.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+      document.getElementById("btn-zoom-reset").textContent = `${Math.round(state.scale * 100)}%`;
+    }
+    function fitToViewport() {
+      const vw = viewportEl.clientWidth - 48, vh = viewportEl.clientHeight - 130;
+      state.scale = Math.max(0.24, Math.min(1.05, Number(Math.min(vw / state.canvasW, vh / state.canvasH).toFixed(3))));
+      state.panX = Math.max(20, Math.round((viewportEl.clientWidth - state.canvasW * state.scale) / 2));
+      state.panY = 72;
+      applyTransform();
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast-banner");
+      t.textContent = msg; t.classList.remove("opacity-0"); t.classList.add("opacity-100");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => { t.classList.remove("opacity-100"); t.classList.add("opacity-0"); }, 2400);
+    }
+    function matchesLlmFilter(family) {
+      if (state.llmFilter === "all") return true;
+      return family === state.llmFilter;
+    }
+
+    function pushExRect(id, x, y, w, h, opts = {}) {
+      state.excalidrawElements.push({ id, type: "rectangle", x, y, width: w, height: h, angle: 0, strokeColor: opts.strokeColor || "#1e293b", backgroundColor: opts.backgroundColor || "transparent", fillStyle: opts.backgroundColor && opts.backgroundColor !== "transparent" ? "solid" : "hachure", strokeWidth: opts.strokeWidth || 2, strokeStyle: opts.dashed ? "dashed" : "solid", roughness: 1.4, opacity: 100, roundness: { type: 3 }, seed: Math.abs(Math.floor(x*13+y*7))+1 });
+    }
+    function pushExEllipse(id, x, y, w, h, opts = {}) {
+      state.excalidrawElements.push({ id, type: "ellipse", x, y, width: w, height: h, angle: 0, strokeColor: opts.strokeColor || "#1e293b", backgroundColor: opts.backgroundColor || "#9fd3f7", fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: 1.4, opacity: 100, seed: Math.abs(Math.floor(x*17+y*11))+1 });
+    }
+    function pushExDiamond(id, x, y, w, h, opts = {}) {
+      state.excalidrawElements.push({ id, type: "diamond", x, y, width: w, height: h, angle: 0, strokeColor: "#1e293b", backgroundColor: opts.backgroundColor || "#fce48e", fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: 1.4, opacity: 100, seed: Math.abs(Math.floor(x*19+y*5))+1 });
+    }
+    function buildExcalidrawJson() {
+      return { type: "excalidraw", version: 2, source: "sales-insights-rag-roadmap", elements: state.excalidrawElements, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files: {} };
+    }
+
+    function renderRoadmap() {
+      state.excalidrawElements = [];
+      svgEl.innerHTML = "";
+
+      const showTop = state.filter === "all";
+      const showRagCore = state.filter === "all" || state.filter === "ragcore";
+      const showBottomCycle = state.filter === "all";
+      const tracksToRender = ROADMAP_DATA.tracks.filter((tr) => {
+        if (state.filter === "all") return true;
+        if (state.filter === "metrics" || state.filter === "ragcore") return false;
+        return tr.id === state.filter;
+      });
+
+      const canvasWidth = 1920;
+      let currentY = 24;
+
+      // Header
+      const headerGroup = createSvgEl("g", { class: "sketch-shadow" });
+      addSketchText(headerGroup, 90, currentY + 18, ROADMAP_DATA.meta.title, { fontSize: 26, fontWeight: 700, fill: "#0f172a", anchor: "start" });
+      addSketchText(headerGroup, 90, currentY + 44, ROADMAP_DATA.meta.subtitle, { fontSize: 14.5, fontWeight: 500, fill: "#475569", anchor: "start" });
+      svgEl.appendChild(headerGroup);
+      currentY += 68;
+
+      let mainCx = 560, mainCy = 0, mainR = 56;
+      const busLeftX = 52, busRightX = 1868;
+      let busStartY = 0;
+
+      // 1. TOP STORYTELLING & ARCHITECTURE FLOW
+      if (showTop) {
+        const orchGroup = createSvgEl("g", { class: "sketch-shadow" });
+        const startX = 434, startY = currentY, startW = 204, startH = 52;
+        const startNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("neon") ? "node-dimmed" : ""} ${state.selectedNode === "case_start" ? "node-selected" : ""}`, "data-node-id": "case_start" });
+        startNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(startX, startY, startW, startH, 12, 101), fill: "#ffd6dc", stroke: "#1e293b", "stroke-width": "2.2", class: "sketch-outline" }));
+        addSketchText(startNode, startX + startW / 2, startY + startH / 2, "Desafio + Dump SQL", { fontSize: 19.5, fontWeight: 700 });
+        orchGroup.appendChild(startNode);
+        pushExRect("case_start", startX, startY, startW, startH, { backgroundColor: "#ffd6dc" });
+
+        const diagX = 358, diagY = startY + 80, diagW = 356, diagH = 128;
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(startX+startW/2, startY+startH+2, startX+startW/2, diagY-3, 105), fill: "none", stroke: "#1e293b", "stroke-width": "2" }));
+        addArrowHead(orchGroup, startX + startW / 2, diagY - 3, Math.PI / 2);
+
+        const diagNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("python") ? "node-dimmed" : ""} ${state.selectedNode === "diag_box" ? "node-selected" : ""}`, "data-node-id": "diag_box" });
+        diagNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(diagX, diagY, diagW, diagH, 24, 110), fill: "#a8e8b5", stroke: "#1e293b", "stroke-width": "2.2", class: "sketch-outline" }));
+        addSketchText(diagNode, diagX + 20, diagY + 21, "Diagnóstico Inicial dos Dados (0-Token)", { fontSize: 16.5, fontWeight: 700, anchor: "start" });
+
+        const c1X = diagX + 18, c1Y = diagY + 38, cardW = 152, cardH = 72;
+        const c1Node = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("python") ? "node-dimmed" : ""} ${state.selectedNode === "diag_data" ? "node-selected" : ""}`, "data-node-id": "diag_data" });
+        c1Node.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(c1X, c1Y, cardW, cardH, 16, 115), fill: "#ffffff", stroke: "#1e293b", "stroke-width": "2", class: "sketch-outline" }));
+        addSketchText(c1Node, c1X + cardW / 2, c1Y + cardH / 2, ["33 Vendas", "Jan–Mar 2025"], { fontSize: 16.5, fontWeight: 600 });
+        diagNode.appendChild(c1Node);
+
+        const c2X = diagX + 186, c2Y = diagY + 38;
+        const c2Node = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("python") ? "node-dimmed" : ""} ${state.selectedNode === "diag_trap" ? "node-selected" : ""}`, "data-node-id": "diag_trap" });
+        c2Node.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(c2X, c2Y, cardW, cardH, 16, 120), fill: "#ffffff", stroke: "#1e293b", "stroke-width": "2", class: "sketch-outline" }));
+        addSketchText(c2Node, c2X + cardW / 2, c2Y + cardH / 2, ["Pegadinha", "NOW() -> MAX"], { fontSize: 16.5, fontWeight: 600 });
+        diagNode.appendChild(c2Node);
+        orchGroup.appendChild(diagNode);
+        pushExRect("diag_box", diagX, diagY, diagW, diagH, { backgroundColor: "#a8e8b5" });
+
+        const bpX = 358, bpY = diagY + diagH + 40, bpW = 176, bpH = 62;
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(bpX+bpW/2, diagY+diagH+2, bpX+bpW/2, bpY-3, 125), fill: "none", stroke: "#1e293b", "stroke-width": "2" }));
+        addArrowHead(orchGroup, bpX + bpW / 2, bpY - 3, Math.PI / 2);
+
+        const bpNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("neon") ? "node-dimmed" : ""} ${state.selectedNode === "blueprint" ? "node-selected" : ""}`, "data-node-id": "blueprint" });
+        bpNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(bpX, bpY, bpW, bpH, 14, 130), fill: "#fecdd3", stroke: "#1e293b", "stroke-width": "2.2", class: "sketch-outline" }));
+        addSketchText(bpNode, bpX + bpW / 2, bpY + 23, "Arquitetura & Plan", { fontSize: 18, fontWeight: 700 });
+        addSketchText(bpNode, bpX + bpW / 2, bpY + 45, "SQL-RAG · 4 Camadas", { fontSize: 13, fontWeight: 700, fill: "#881337" });
+        orchGroup.appendChild(bpNode);
+        pushExRect("blueprint", bpX, bpY, bpW, bpH, { backgroundColor: "#fecdd3" });
+
+        const diaCx = 668, diaCy = bpY + bpH / 2, diaHalfW = 104, diaHalfH = 52;
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(bpX+bpW+2, diaCy, diaCx-diaHalfW-3, diaCy, 135), fill: "none", stroke: "#1e293b", "stroke-width": "2" }));
+        addArrowHead(orchGroup, diaCx - diaHalfW - 3, diaCy, 0);
+
+        const diaNode = createSvgEl("g", { class: `node-interactive ${state.selectedNode === "scope_gate" ? "node-selected" : ""}`, "data-node-id": "scope_gate" });
+        diaNode.appendChild(createSvgEl("path", { d: sketchyDiamondPath(diaCx, diaCy, diaHalfW, diaHalfH, 140), fill: "#fce48e", stroke: "#1e293b", "stroke-width": "2.2", class: "sketch-outline" }));
+        addSketchText(diaNode, diaCx, diaCy, ["Gate 1", "Stack OK?"], { fontSize: 17.5, fontWeight: 700 });
+        orchGroup.appendChild(diaNode);
+        pushExDiamond("scope_gate", diaCx - diaHalfW, diaCy - diaHalfH, diaHalfW * 2, diaHalfH * 2, { backgroundColor: "#fce48e" });
+
+        const loopX = 836;
+        orchGroup.appendChild(createSvgEl("path", { d: `M ${diaCx+diaHalfW+2} ${diaCy} L ${loopX} ${diaCy} L ${loopX} ${startY+startH/2} L ${startX+startW+4} ${startY+startH/2}`, fill: "none", stroke: "#1e293b", "stroke-width": "2", "stroke-dasharray": "7 6" }));
+        addArrowHead(orchGroup, startX + startW + 4, startY + startH / 2, Math.PI);
+        addSketchText(orchGroup, diaCx + diaHalfW + 14, diaCy - 14, "Ajustar", { fontSize: 15, fontWeight: 700, fill: "#9f1239", anchor: "start" });
+
+        mainCx = 560; mainCy = diaCy + diaHalfH + 72; mainR = 54;
+        orchGroup.appendChild(createSvgEl("path", { d: `M ${diaCx-24} ${diaCy+diaHalfH-6} Q ${mainCx+36} ${diaCy+diaHalfH+14} ${mainCx+18} ${mainCy-mainR-3}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.2" }));
+        addArrowHead(orchGroup, mainCx + 18, mainCy - mainR - 3, Math.PI * 0.58);
+        addSketchText(orchGroup, mainCx + 42, diaCy + diaHalfH + 10, "Sim", { fontSize: 15, fontWeight: 700, fill: "#166534", anchor: "start" });
+
+        const mainNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("neon") ? "node-dimmed" : ""} ${state.selectedNode === "api_hub" ? "node-selected" : ""}`, "data-node-id": "api_hub" });
+        mainNode.appendChild(createSvgEl("path", { d: sketchyEllipsePath(mainCx, mainCy, mainR, mainR, 150), fill: "#fecdd3", stroke: "#1e293b", "stroke-width": "2.5", class: "sketch-outline" }));
+        addSketchText(mainNode, mainCx, mainCy, ["SALES", "RAG API"], { fontSize: 20, fontWeight: 700 });
+        mainNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(mainCx + mainR + 12, mainCy - 28, 256, 56, 12, 155), fill: "#fff1f2", stroke: "#9f1239", "stroke-width": "1.6" }));
+        addSketchText(mainNode, mainCx + mainR + 22, mainCy - 8, "FastAPI · SQLAlchemy 2.0 · LCEL", { fontSize: 14, fontWeight: 700, fill: "#881337", anchor: "start" });
+        addSketchText(mainNode, mainCx + mainR + 22, mainCy + 13, "Modelo sugere, código decide · 4 Camadas", { fontSize: 12.5, fontWeight: 500, fill: "#475569", anchor: "start" });
+        orchGroup.appendChild(mainNode);
+        pushExEllipse("api_hub", mainCx - mainR, mainCy - mainR, mainR * 2, mainR * 2, { backgroundColor: "#fecdd3" });
+
+        // Left Satellites: PostgreSQL 16 / SQLite / GitHub Público
+        const pgX = 292, pgY = mainCy - 46, pgW = 154, pgH = 44;
+        const pgNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("flash") ? "node-dimmed" : ""} ${state.selectedNode === "pg_node" ? "node-selected" : ""}`, "data-node-id": "pg_node" });
+        pgNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(pgX, pgY, pgW, pgH, 12, 165), fill: "#bae6fd", stroke: "#1e293b", "stroke-width": "2", class: "sketch-outline" }));
+        addSketchText(pgNode, pgX + pgW / 2, pgY + pgH / 2, "PostgreSQL 16 (Docker)", { fontSize: 15.5, fontWeight: 700 });
+        orchGroup.appendChild(pgNode);
+
+        const sqX = 292, sqY = mainCy + 20, sqW = 154, sqH = 44;
+        const sqNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("python") ? "node-dimmed" : ""} ${state.selectedNode === "sqlite_node" ? "node-selected" : ""}`, "data-node-id": "sqlite_node" });
+        sqNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(sqX, sqY, sqW, sqH, 12, 170), fill: "#bbf7d0", stroke: "#1e293b", "stroke-width": "2", class: "sketch-outline" }));
+        addSketchText(sqNode, sqX + sqW / 2, sqY + sqH / 2, "SQLite (Fallback / CI)", { fontSize: 15.5, fontWeight: 700 });
+        orchGroup.appendChild(sqNode);
+
+        const ghX = 104, ghY = mainCy - 30, ghW = 156, ghH = 78;
+        const ghNode = createSvgEl("g", { class: `node-interactive ${!matchesLlmFilter("flash") ? "node-dimmed" : ""} ${state.selectedNode === "github_node" ? "node-selected" : ""}`, "data-node-id": "github_node" });
+        ghNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(ghX, ghY, ghW, ghH, 16, 175), fill: "#bae6fd", stroke: "#1e293b", "stroke-width": "2.2", class: "sketch-outline" }));
+        addSketchText(ghNode, ghX + ghW / 2, ghY + 28, "GitHub Público + CI", { fontSize: 16.5, fontWeight: 700 });
+        addSketchText(ghNode, ghX + ghW / 2, ghY + 52, "sales-insights-rag-api", { fontSize: 12.5, fontWeight: 600, fill: "#075985" });
+        orchGroup.appendChild(ghNode);
+
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(mainCx-mainR+2, mainCy-14, pgX+pgW+3, pgY+pgH/2, 180), fill: "none", stroke: "#1e293b", "stroke-width": "1.9" }));
+        addArrowHead(orchGroup, pgX + pgW + 3, pgY + pgH / 2, Math.PI);
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(mainCx-mainR+2, mainCy+16, sqX+sqW+3, sqY+sqH/2, 185), fill: "none", stroke: "#1e293b", "stroke-width": "1.9" }));
+        addArrowHead(orchGroup, sqX + sqW + 3, sqY + sqH / 2, Math.PI);
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(pgX-2, pgY+pgH/2, ghX+ghW+3, ghY+20, 190), fill: "none", stroke: "#1e293b", "stroke-width": "1.9" }));
+        addArrowHead(orchGroup, ghX + ghW + 3, ghY + 20, Math.PI * 0.9);
+        orchGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(sqX-2, sqY+sqH/2, ghX+ghW+3, ghY+ghH-18, 195), fill: "none", stroke: "#1e293b", "stroke-width": "1.9" }));
+        addArrowHead(orchGroup, ghX + ghW + 3, ghY + ghH - 18, -Math.PI * 0.9);
+
+        // REPO - PROJETO block
+        const repoX = 104, repoY = diagY + 2;
+        const repoNode = createSvgEl("g", { class: `node-interactive ${state.selectedNode === "repo_projeto" ? "node-selected" : ""}`, "data-node-id": "repo_projeto" });
+        addSketchText(repoNode, repoX, repoY, "REPO — PROJETO", { fontSize: 17, fontWeight: 700, anchor: "start" });
+        repoNode.appendChild(createSvgEl("path", { d: sketchyLinePath(repoX, repoY+11, repoX+168, repoY+11, 200), fill: "none", stroke: "#0f172a", "stroke-width": "2.8" }));
+        ROADMAP_DATA.repoFiles.forEach((fname, idx) => {
+          addSketchText(repoNode, repoX, repoY + 32 + idx * 19, fname, { fontSize: 14.5, fontWeight: 500, anchor: "start" });
+        });
+        orchGroup.appendChild(repoNode);
+
+        // Right-Side Panel: Matriz de Camadas & Evidências
+        const distX = 910, distY = startY + 4, distW = 920, distH = 384;
+        const distGroup = createSvgEl("g", { class: `node-interactive ${state.selectedNode === "metrics_panel" ? "node-selected" : ""}`, "data-node-id": "metrics_panel" });
+        distGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(distX, distY, distW, distH, 22, 210), fill: "#f8fafc", stroke: "#1e293b", "stroke-width": "2.1", class: "sketch-outline" }));
+        addSketchText(distGroup, distX + 24, distY + 26, "Matriz de Engenharia & Evidências · 74/74 Pytest · 20/20 Red-Team · 0 Vazamentos", { fontSize: 19, fontWeight: 700, anchor: "start" });
+
+        ROADMAP_DATA.profilesMatrix.forEach((item, idx) => {
+          const rowY = distY + 54 + idx * 52;
+          const st = TIER_STYLES[item.family];
+          distGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(distX+22, rowY-4, 92, 24, 8, 215+idx), fill: st.bg, stroke: st.stroke, "stroke-width": "1.5" }));
+          addSketchText(distGroup, distX + 68, rowY + 8, `${item.tier} · ${item.profile}`, { fontSize: 13.5, fontWeight: 700, fill: st.text });
+          addSketchText(distGroup, distX + 124, rowY + 8, `${item.llm}  ·  ${item.effort}  ·  ${item.temp}`, { fontSize: 14, fontWeight: 700, fill: "#0f172a", anchor: "start" });
+
+          const barX = distX + 650, barY = rowY - 4, barMaxW = 244, barH = 22;
+          distGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(barX, barY, barMaxW, barH, 7, 225+idx), fill: "#e2e8f0", stroke: "#1e293b", "stroke-width": "1.4" }));
+          const fillW = Math.max(76, (item.pct / 60) * barMaxW);
+          distGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(barX, barY, fillW, barH, 7, 245+idx), fill: st.bg, stroke: st.stroke, "stroke-width": "1.4" }));
+          addSketchText(distGroup, barX + fillW / 2, barY + barH / 2 + 1, item.share, { fontSize: 12.5, fontWeight: 700, fill: st.text });
+          addSketchText(distGroup, distX + 24, rowY + 30, item.desc, { fontSize: 12.5, fontWeight: 500, fill: "#475569", anchor: "start" });
+        });
+        orchGroup.appendChild(distGroup);
+
+        svgEl.appendChild(orchGroup);
+        currentY = mainCy + mainR + 28;
+      }
+
+      // 2. CORE GREEN LAYER: PIPELINE RAG EM 4 CAMADAS
+      if (showRagCore) {
+        const ragGroup = createSvgEl("g", { class: "sketch-shadow" });
+        const boxX = 90, boxY = currentY, boxW = 1740, boxH = 216;
+        ragGroup.appendChild(createSvgEl("path", {
+          d: sketchyRoundRectPath(boxX, boxY, boxW, boxH, 24, 340),
+          fill: "#f0fdf4", stroke: "#166534", "stroke-width": "2.3"
+        }));
+        addSketchText(ragGroup, boxX + 24, boxY + 26, "PIPELINE SQL-RAG EM 4 CAMADAS — \"MODELO SUGERE, CÓDIGO DECIDE\" (GET /sales-insights?question=...)", {
+          fontSize: 18, fontWeight: 700, fill: "#14532d", anchor: "start"
+        });
+
+        const blocks = [
+          {
+            id: "rag_l1", family: "python", x: boxX + 24, w: 396, fill: "#bbf7d0", stroke: "#166534",
+            title: "1. Camada 1 · Guardrail (0-Token)",
+            sub: "Escopo Comercial + Anti-Injection (2–5 ms)",
+            lines: ["• Bloqueia fora de escopo sem gastar LLM", "• Barra role-override, senha, information_schema", "• Barra DELETE/INSERT em português & UNION SELECT"]
+          },
+          {
+            id: "rag_l2", family: "flash", x: boxX + 444, w: 432, fill: "#bae6fd", stroke: "#075985",
+            title: "2. Camada 2 · LCEL SQL + Validador AST",
+            sub: "sqlparse Read-Only + SQLAlchemy READ ONLY",
+            lines: ["• 1 SELECT/CTE em {products, customers, sales}", "• Bloqueia DDL/DML, pg_sleep e load_extension", "• Datas ISO portáveis + 1 ciclo SQL Auto-Repair"]
+          },
+          {
+            id: "rag_l3", family: "python", x: boxX + 900, w: 392, fill: "#bbf7d0", stroke: "#166534",
+            title: "3. Camada 3 · Empty-Context Gate",
+            sub: "Abstenção Obrigatória sem Evidência",
+            lines: ["• Checa 0 linhas OU linha 100% NULL (SUM vazio)", "• Interrompe pipeline antes de chamar síntese", "• Devolve status='refused_no_context' (grounded=F)"]
+          },
+          {
+            id: "rag_l4", family: "hydrogen", x: boxX + 1316, w: 400, fill: "#fde68a", stroke: "#92400e",
+            title: "4. Camada 4 · Síntese + Circuit Breaker",
+            sub: "Citações + Fallback 120b->20b + HTTP 503",
+            lines: ["• Redige em PT-BR só com <retrieved_data>", "• Retorna sql_query, sample_rows e trace JSON", "• Retry 429/5xx + Cooldown 15s + HTTP 503"]
+          }
+        ];
+
+        const bY = boxY + 46, bH = 148;
+        blocks.forEach((b, idx) => {
+          const dim = !matchesLlmFilter(b.family) ? "node-dimmed" : "";
+          const g = createSvgEl("g", { class: `node-interactive ${dim} ${state.selectedNode === b.id ? "node-selected" : ""}`, "data-node-id": b.id });
+          g.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(b.x, bY, b.w, bH, 16, 350 + idx), fill: b.fill, stroke: b.stroke, "stroke-width": "2", class: "sketch-outline" }));
+          addSketchText(g, b.x + 16, bY + 24, b.title, { fontSize: 17, fontWeight: 700, fill: "#0f172a", anchor: "start" });
+          addSketchText(g, b.x + 16, bY + 46, b.sub, { fontSize: 13.5, fontWeight: 700, fill: b.stroke, anchor: "start" });
+          b.lines.forEach((ln, lIdx) => {
+            addSketchText(g, b.x + 16, bY + 76 + lIdx * 23, ln, { fontSize: 13.5, fontWeight: 500, fill: "#1e293b", anchor: "start" });
+          });
+          ragGroup.appendChild(g);
+          pushExRect(b.id, b.x, bY, b.w, bH, { backgroundColor: b.fill, strokeColor: b.stroke });
+
+          if (idx > 0) {
+            const prev = blocks[idx - 1];
+            ragGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(prev.x+prev.w+2, bY+bH/2, b.x-4, bY+bH/2, 380+idx), fill: "none", stroke: "#14532d", "stroke-width": "2.2" }));
+            addArrowHead(ragGroup, b.x - 4, bY + bH / 2, 0, "#14532d");
+          }
+        });
+
+        svgEl.appendChild(ragGroup);
+
+        if (showTop) {
+          const conn = createSvgEl("g", {});
+          conn.appendChild(createSvgEl("path", { d: sketchyLinePath(mainCx, mainCy+mainR+2, mainCx, boxY-4, 390), fill: "none", stroke: "#1e293b", "stroke-width": "2.4" }));
+          addArrowHead(conn, mainCx, boxY - 4, Math.PI / 2);
+          svgEl.appendChild(conn);
+          busStartY = boxY + boxH + 18;
+          const bConn = createSvgEl("g", {});
+          bConn.appendChild(createSvgEl("path", { d: `M ${mainCx} ${boxY+boxH+2} L ${mainCx} ${busStartY} L ${busLeftX} ${busStartY}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.4" }));
+          addSketchText(bConn, 330, busStartY - 10, "Jornada Completa → Construção, Red-Team, Auditoria & Refatoração", { fontSize: 14, fontWeight: 700 });
+          svgEl.appendChild(bConn);
+        }
+        currentY = boxY + boxH + 34;
+      } else if (state.filter === "metrics") {
+        const metGroup = createSvgEl("g", { class: "sketch-shadow" });
+        const boxX = 90, boxY = currentY, boxW = 1740, boxH = 560;
+        metGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(boxX, boxY, boxW, boxH, 26, 300), fill: "#f8fafc", stroke: "#1e293b", "stroke-width": "2.2" }));
+        addSketchText(metGroup, boxX + 32, boxY + 36, "MATRIZ DE CAMADAS, RESILIÊNCIA & EVIDÊNCIAS VERIFICADAS (L0–L4 + QA)", { fontSize: 23.5, fontWeight: 700, anchor: "start" });
+        addSketchText(metGroup, boxX + 32, boxY + 64, ROADMAP_DATA.meta.goldenRule, { fontSize: 14.5, fontWeight: 500, fill: "#334155", anchor: "start" });
+
+        ROADMAP_DATA.profilesMatrix.forEach((item, idx) => {
+          const col = idx % 3, row = Math.floor(idx / 3);
+          const cardX = boxX + 32 + col * 566, cardY = boxY + 96 + row * 218, cardW = 542, cardH = 198;
+          const st = TIER_STYLES[item.family];
+          metGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(cardX, cardY, cardW, cardH, 18, 310+idx), fill: st.bg, stroke: st.stroke, "stroke-width": "2.1" }));
+          addSketchText(metGroup, cardX + 22, cardY + 32, `${item.tier} · ${item.profile}  —  ${item.share}`, { fontSize: 21.5, fontWeight: 700, fill: st.text, anchor: "start" });
+          addSketchText(metGroup, cardX + 22, cardY + 60, `Motor: ${item.llm}  |  ${item.effort}  |  ${item.temp}`, { fontSize: 14, fontWeight: 700, anchor: "start" });
+          addSketchText(metGroup, cardX + 22, cardY + 114, wrapSketchLines(item.desc, 56, 3), { fontSize: 15.5, fontWeight: 500, anchor: "start", lineHeight: 22 });
+        });
+        svgEl.appendChild(metGroup);
+        currentY += boxH + 40;
+      }
+
+      // 3. THREE HORIZONTAL STORYTELLING TRACKS (BUILD -> RAG -> RED-TEAM & AUDIT)
+      const trackMidYs = [];
+      const trackX = 90, trackW = 1740;
+
+      tracksToRender.forEach((track, sIdx) => {
+        const hubCount = track.hubs.length, colW = (trackW - 64) / hubCount;
+        const maxSteps = Math.max(...track.hubs.map((h) => h.steps.length));
+        const subRowHeight = 94, headerBoxHeight = 160;
+        const trackH = headerBoxHeight + maxSteps * subRowHeight + 22;
+        trackMidYs.push(currentY + trackH / 2);
+
+        const trackGroup = createSvgEl("g", { class: "sketch-shadow" });
+        trackGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(trackX, currentY, trackW, trackH, 26, 420+sIdx), fill: "#ffffff", stroke: "#1e293b", "stroke-width": "2.2" }));
+        trackGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(trackX+22, currentY+14, 18, 28, 6, 440+sIdx), fill: track.accent, stroke: "#1e293b", "stroke-width": "1.6" }));
+        addSketchText(trackGroup, trackX + 52, currentY + 29, track.name, { fontSize: 22, fontWeight: 700, anchor: "start" });
+        addSketchText(trackGroup, trackX + 52, currentY + 51, track.tagline, { fontSize: 14, fontWeight: 500, fill: "#475569", anchor: "start" });
+        trackGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(trackX+trackW-226, currentY+14, 204, 28, 10, 450+sIdx), fill: "#f8fafc", stroke: "#64748b", "stroke-width": "1.4", "stroke-dasharray": "5 4" }));
+        addSketchText(trackGroup, trackX + trackW - 124, currentY + 28, `Escopo: ${track.docFile}`, { fontSize: 13.5, fontWeight: 600, fill: "#334155" });
+        pushExRect(`track_${track.id}`, trackX, currentY, trackW, trackH, { backgroundColor: "#ffffff" });
+
+        track.hubs.forEach((hub, bIdx) => {
+          const colLeft = trackX + 32 + colW * bIdx, colCenterX = colLeft + colW / 2;
+          const hubCy = currentY + 102, hubR = 35, hubSt = TIER_STYLES[hub.family];
+          const hubDim = !matchesLlmFilter(hub.family) ? "node-dimmed" : "";
+          const hubGroup = createSvgEl("g", {});
+
+          const hubHeader = createSvgEl("g", { class: `node-interactive ${hubDim} ${state.selectedNode === hub.id ? "node-selected" : ""}`, "data-node-id": hub.id });
+          hubHeader.appendChild(createSvgEl("path", { d: sketchyEllipsePath(colCenterX, hubCy, hubR, hubR, 500+sIdx*30+bIdx), fill: hubSt.bg, stroke: hubSt.stroke, "stroke-width": "2.2", class: "sketch-outline" }));
+          addSketchText(hubHeader, colCenterX, hubCy, hub.shortLabel, { fontSize: 15, fontWeight: 700 });
+          const pillW = 252, pillH = 22;
+          hubHeader.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(colCenterX-pillW/2, hubCy+hubR+6, pillW, pillH, 9, 520+sIdx*20+bIdx), fill: hubSt.bg, stroke: hubSt.stroke, "stroke-width": "1.3" }));
+          addSketchText(hubHeader, colCenterX, hubCy + hubR + 17, `${hub.tier} · ${hub.llm} · ${hub.effort}`, { fontSize: 12, fontWeight: 700, fill: hubSt.text });
+          hubGroup.appendChild(hubHeader);
+          pushExEllipse(`hub_${hub.id}`, colCenterX-hubR, hubCy-hubR, hubR*2, hubR*2, { backgroundColor: hubSt.bg, strokeColor: hubSt.stroke });
+
+          const treeTopY = hubCy + hubR + 34, bracketX = colLeft + 14;
+          const lastSubMidY = treeTopY + (hub.steps.length - 1) * subRowHeight + 38;
+          hubGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(bracketX, treeTopY-4, bracketX, lastSubMidY, 600+sIdx*30+bIdx), fill: "none", stroke: "#334155", "stroke-width": "1.8" }));
+
+          hub.steps.forEach((step, subIdx) => {
+            const subY = treeTopY + subIdx * subRowHeight, subId = `${hub.id}__${step.name}`;
+            const subSt = TIER_STYLES[step.family], subDim = !matchesLlmFilter(step.family) ? "node-dimmed" : "";
+            const cardX = bracketX + 12, cardW = colW - 34, cardH = subRowHeight - 10;
+
+            const subNode = createSvgEl("g", { class: `node-interactive ${subDim} ${state.selectedNode === subId ? "node-selected" : ""}`, "data-node-id": subId });
+            subNode.appendChild(createSvgEl("path", { d: sketchyLinePath(bracketX, subY+cardH/2, cardX, subY+cardH/2, 700+subIdx*13+bIdx), fill: "none", stroke: "#334155", "stroke-width": "1.6" }));
+            subNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(cardX, subY, cardW, cardH, 12, 750+sIdx*50+bIdx*10+subIdx), fill: "#fbfdff", stroke: "#cbd5e1", "stroke-width": "1.5", class: "sketch-outline" }));
+            subNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(cardX+3, subY+6, 5, cardH-12, 3, 780+subIdx), fill: subSt.bg, stroke: subSt.stroke, "stroke-width": "1" }));
+            addSketchText(subNode, cardX + 15, subY + 17, step.name, { fontSize: 15, fontWeight: 700, anchor: "start" });
+
+            const badgeText = `${step.tier} · ${step.effort}`;
+            const bPillW = Math.min(185, Math.max(106, badgeText.length * 6.8)), bPillX = cardX + cardW - bPillW - 7;
+            subNode.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(bPillX, subY+6, bPillW, 20, 7, 810+subIdx), fill: subSt.bg, stroke: subSt.stroke, "stroke-width": "1.1" }));
+            addSketchText(subNode, bPillX + bPillW / 2, subY + 16, badgeText, { fontSize: 11.5, fontWeight: 700, fill: subSt.text });
+            addSketchText(subNode, cardX + 15, subY + 48, wrapSketchLines(step.responsibility, 48, 2), { fontSize: 13.5, fontWeight: 500, fill: "#334155", anchor: "start", lineHeight: 17 });
+            hubGroup.appendChild(subNode);
+          });
+          trackGroup.appendChild(hubGroup);
+        });
+
+        svgEl.appendChild(trackGroup);
+        currentY += trackH + 26;
+      });
+
+      // Left distribution bus & right collection bus
+      if (showTop && trackMidYs.length > 0) {
+        const busGroup = createSvgEl("g", { class: "sketch-shadow" });
+        const lastMidY = trackMidYs[trackMidYs.length - 1];
+        busGroup.appendChild(createSvgEl("path", { d: `M ${busLeftX} ${busStartY} L ${busLeftX} ${lastMidY}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.4" }));
+        trackMidYs.forEach((my) => {
+          busGroup.appendChild(createSvgEl("path", { d: `M ${busLeftX} ${my} L ${trackX-4} ${my}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.2" }));
+          addArrowHead(busGroup, trackX - 4, my, 0);
+        });
+        const firstMidY = trackMidYs[0], bottomStartY = currentY + 18;
+        busGroup.appendChild(createSvgEl("path", { d: `M ${busRightX} ${firstMidY} L ${busRightX} ${bottomStartY+42} L 1806 ${bottomStartY+42}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.4" }));
+        trackMidYs.forEach((my) => {
+          busGroup.appendChild(createSvgEl("path", { d: `M ${trackX+trackW+2} ${my} L ${busRightX} ${my}`, fill: "none", stroke: "#1e293b", "stroke-width": "2.2" }));
+        });
+        svgEl.appendChild(busGroup);
+      }
+
+      // 4. CLOSING CYCLE: QA -> AUDITORIA -> REPO PÚBLICO -> STORYTELLING & CI -> ENTREGA
+      if (showBottomCycle) {
+        const closeGroup = createSvgEl("g", { class: "sketch-shadow" });
+        const boxY = currentY + 18, boxH = 166;
+        closeGroup.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(trackX, boxY, trackW, boxH, 24, 900), fill: "#f8fafc", stroke: "#334155", "stroke-width": "2", "stroke-dasharray": "8 6" }));
+        addSketchText(closeGroup, trackX + 24, boxY + 24, "FECHAMENTO DA ENTREGA — QA DUAL-DB (SQLITE + PG 16), AUDITORIA, HISTÓRIA GIT LIMPA, CI VERDE & GITHUB PÚBLICO", { fontSize: 16.5, fontWeight: 700, anchor: "start" });
+
+        const stages = [
+          { id: "entrega_final", x: 118, w: 226, fill: "#bbf7d0", title: "Entrega Final GitHub", sub: "Repo público + Chave rotacionada", meta: "100% aderente ao PDF" },
+          { id: "story_ci",      x: 392, w: 256, fill: "#bae6fd", title: "Storytelling README + CI", sub: "8 Capítulos + Mapa + Actions", meta: "ruff 0 · 74/74 Verde" },
+          { id: "public_gate",   x: 696, w: 210, fill: "#fce48e", diamond: true, title: "História Limpa\n& Público?", sub: "Gate 2" },
+          { id: "audit_gate",    x: 960, w: 210, fill: "#fce48e", diamond: true, title: "Auditoria\nAprovada?", sub: "Refatora se Não" },
+          { id: "qa_dualdb",     x: 1228, w: 574, fill: "#fde68a", title: "QA Dual-DB + 74 Testes + Golden Set Evals + 20/20 Red-Team", sub: "SQLite (0.45s) · PostgreSQL 16 (0.45s) · pg_sleep · HTTP 503 · Zero Leaks", meta: "Qualidade & Resiliência Comprovadas Ao Vivo" }
+        ];
+
+        const centerY = boxY + 98;
+        stages.forEach((st, idx) => {
+          const g = createSvgEl("g", { class: `node-interactive ${state.selectedNode === st.id ? "node-selected" : ""}`, "data-node-id": st.id });
+          if (st.diamond) {
+            const cx = st.x + st.w / 2;
+            g.appendChild(createSvgEl("path", { d: sketchyDiamondPath(cx, centerY, st.w/2, 48, 920+idx), fill: st.fill, stroke: "#1e293b", "stroke-width": "2.1", class: "sketch-outline" }));
+            addSketchText(g, cx, centerY, st.title, { fontSize: 15.5, fontWeight: 700 });
+          } else {
+            const ry = centerY - 42, rh = 84;
+            g.appendChild(createSvgEl("path", { d: sketchyRoundRectPath(st.x, ry, st.w, rh, 14, 920+idx), fill: st.fill, stroke: "#1e293b", "stroke-width": "2.1", class: "sketch-outline" }));
+            addSketchText(g, st.x + st.w / 2, ry + 24, st.title, { fontSize: 16, fontWeight: 700 });
+            addSketchText(g, st.x + st.w / 2, ry + 46, st.sub, { fontSize: 12.8, fontWeight: 500, fill: "#334155" });
+            addSketchText(g, st.x + st.w / 2, ry + 67, st.meta, { fontSize: 12, fontWeight: 700, fill: "#0f172a" });
+          }
+          closeGroup.appendChild(g);
+          if (idx > 0) {
+            const prev = stages[idx - 1];
+            closeGroup.appendChild(createSvgEl("path", { d: sketchyLinePath(st.x-2, centerY, prev.x+prev.w+4, centerY, 960+idx), fill: "none", stroke: "#1e293b", "stroke-width": "2.1" }));
+            addArrowHead(closeGroup, prev.x + prev.w + 4, centerY, Math.PI);
+          }
+        });
+        addArrowHead(closeGroup, 1805, boxY + 42, Math.PI);
+        svgEl.appendChild(closeGroup);
+        currentY = boxY + boxH + 40;
+      }
+
+      const finalHeight = Math.max(currentY + 40, 860);
+      state.canvasW = canvasWidth; state.canvasH = finalHeight;
+      svgEl.setAttribute("width", canvasWidth); svgEl.setAttribute("height", finalHeight);
+      svgEl.setAttribute("viewBox", `0 0 ${canvasWidth} ${finalHeight}`);
+      attachNodeClickListeners();
+    }
+
+    function resolveNodePayload(nodeId) {
+      if (ROADMAP_DATA.nodesInfo[nodeId]) {
+        const n = ROADMAP_DATA.nodesInfo[nodeId];
+        return {
+          badge: n.badge, title: n.title, subtitle: n.subtitle, description: n.description,
+          hyper: n.llm ? { tier: n.tier, llm: n.llm, effort: n.effort, temp: n.temp } : null,
+          repos: n.repos || null, subagents: null,
+          copyText: `${n.title} [${n.badge}]: ${n.description}`
+        };
+      }
+      if (nodeId === "metrics_panel") {
+        return {
+          badge: "Evidências & Métricas Reais", title: "Matriz de Camadas & Qualidade",
+          subtitle: "74/74 Pytest (SQLite + PG 16) · 20/20 Red-Team · ruff 0 erros",
+          description: ROADMAP_DATA.profilesMatrix.map((p) => `${p.tier}/${p.profile} (${p.llm}, ${p.effort}): ${p.desc}`).join(" | "),
+          hyper: null, repos: ["README.md", "tests/test_evals_golden_set.py", ".github/workflows/ci.yml"], subagents: null,
+          copyText: ROADMAP_DATA.profilesMatrix.map((p) => `${p.tier} | ${p.llm} | ${p.effort} | ${p.share}`).join("\n")
+        };
+      }
+      for (const track of ROADMAP_DATA.tracks) {
+        for (const hub of track.hubs) {
+          if (hub.id === nodeId) {
+            return {
+              badge: `${track.name.split('.')[0]} · ${hub.tier}`, title: hub.name,
+              subtitle: `Marco da Jornada · ${hub.steps.length} Entregas / Refatorações`, description: hub.role,
+              hyper: { tier: hub.tier, llm: hub.llm, effort: hub.effort, temp: hub.temp },
+              repos: null, subagents: hub.steps.map((s) => ({ ...s, nodeId: `${hub.id}__${s.name}` })),
+              copyText: `Marco: ${hub.name} (${hub.tier} | ${hub.llm} | ${hub.effort})\n${hub.role}`
+            };
+          }
+          for (const step of hub.steps) {
+            const subKey = `${hub.id}__${step.name}`;
+            if (subKey === nodeId) {
+              return {
+                badge: `${hub.name} · ${step.tier}`, title: step.name,
+                subtitle: `Detalhe Técnico / Evolução`, description: step.responsibility,
+                hyper: { tier: step.tier, llm: step.llm, effort: step.effort, temp: step.temp },
+                repos: null, subagents: null,
+                copyText: `Etapa: ${step.name} (${step.tier} | ${step.llm} | ${step.effort})\n${step.responsibility}`
+              };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function openInspector(nodeId) {
+      const payload = resolveNodePayload(nodeId);
+      if (!payload) return;
+      state.selectedNode = nodeId; renderRoadmap();
+      document.getElementById("drawer-badge").textContent = payload.badge;
+      document.getElementById("drawer-title").textContent = payload.title;
+      document.getElementById("drawer-subtitle").textContent = payload.subtitle;
+      document.getElementById("drawer-description").textContent = payload.description;
+      document.getElementById("drawer-rule-text").textContent = ROADMAP_DATA.meta.goldenRule;
+
+      const hSec = document.getElementById("drawer-hyper-section");
+      if (payload.hyper) {
+        hSec.classList.remove("hidden");
+        document.getElementById("drawer-llm").textContent = payload.hyper.llm;
+        document.getElementById("drawer-effort").textContent = payload.hyper.effort;
+        document.getElementById("drawer-tier").textContent = payload.hyper.tier;
+        document.getElementById("drawer-temp").textContent = payload.hyper.temp;
+      } else hSec.classList.add("hidden");
+
+      const rSec = document.getElementById("drawer-repos-section"), rList = document.getElementById("drawer-repos-list");
+      rList.innerHTML = "";
+      if (payload.repos && payload.repos.length > 0) {
+        rSec.classList.remove("hidden");
+        payload.repos.forEach((r) => {
+          const sp = document.createElement("span");
+          sp.className = "font-mono text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700";
+          sp.textContent = r; rList.appendChild(sp);
+        });
+      } else rSec.classList.add("hidden");
+
+      const sSec = document.getElementById("drawer-subagents-section"), sList = document.getElementById("drawer-subagents-list");
+      sList.innerHTML = "";
+      if (payload.subagents && payload.subagents.length > 0) {
+        sSec.classList.remove("hidden");
+        payload.subagents.forEach((s) => {
+          const st = TIER_STYLES[s.family], btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left border border-slate-200 bg-white rounded-2xl p-3 hover:border-sky-400 transition";
+          btn.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1"><span class="font-mono text-xs font-bold text-slate-900">${s.name}</span><span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style="background:${st.bg};color:${st.text};border:1px solid ${st.stroke}">${s.tier} · ${s.effort}</span></div><p class="text-xs text-slate-600">${s.responsibility}</p>`;
+          btn.addEventListener("click", () => openInspector(s.nodeId));
+          sList.appendChild(btn);
+        });
+      } else sSec.classList.add("hidden");
+
+      document.getElementById("btn-copy-node-spec").dataset.copyPayload = payload.copyText;
+      drawerEl.classList.remove("translate-x-[115%]"); drawerEl.classList.add("translate-x-0");
+    }
+
+    function closeInspector() {
+      drawerEl.classList.remove("translate-x-0"); drawerEl.classList.add("translate-x-[115%]");
+      state.selectedNode = null; renderRoadmap();
+    }
+    function attachNodeClickListeners() {
+      document.querySelectorAll("[data-node-id]").forEach((el) => {
+        el.addEventListener("click", (ev) => {
+          if (state.dragMoved) return;
+          ev.stopPropagation(); openInspector(el.getAttribute("data-node-id"));
+        });
+      });
+    }
+
+    viewportEl.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      state.isDragging = true; state.dragMoved = false;
+      state.dragStartX = e.clientX - state.panX; state.dragStartY = e.clientY - state.panY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!state.isDragging) return;
+      const nx = e.clientX - state.dragStartX, ny = e.clientY - state.dragStartY;
+      if (Math.abs(nx - state.panX) > 3 || Math.abs(ny - state.panY) > 3) state.dragMoved = true;
+      state.panX = nx; state.panY = ny; applyTransform();
+    });
+    window.addEventListener("mouseup", () => { state.isDragging = false; setTimeout(() => { state.dragMoved = false; }, 20); });
+    viewportEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewportEl.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const prev = state.scale, factor = e.deltaY < 0 ? 1.1 : 0.91;
+      const next = Math.min(1.9, Math.max(0.24, Number((prev * factor).toFixed(3))));
+      state.panX = mx - ((mx - state.panX) / prev) * next; state.panY = my - ((my - state.panY) / prev) * next;
+      state.scale = next; applyTransform();
+    }, { passive: false });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => { state.scale = Math.min(1.9, Number((state.scale + 0.1).toFixed(2))); applyTransform(); });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => { state.scale = Math.max(0.24, Number((state.scale - 0.1).toFixed(2))); applyTransform(); });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => { state.scale = 0.7; state.panX = 28; state.panY = 72; applyTransform(); });
+    document.getElementById("btn-zoom-fit").addEventListener("click", fitToViewport);
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.filter = btn.getAttribute("data-filter");
+        document.querySelectorAll(".filter-btn").forEach((b) => { b.className = "filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-700 hover:bg-slate-100"; });
+        btn.className = "filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-900 text-white";
+        renderRoadmap(); fitToViewport();
+      });
+    });
+    document.querySelectorAll(".llm-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.llmFilter = btn.getAttribute("data-llm");
+        document.querySelectorAll(".llm-btn").forEach((b) => b.classList.remove("ring-2", "ring-slate-900"));
+        btn.classList.add("ring-2", "ring-slate-900"); renderRoadmap();
+      });
+    });
+    document.getElementById("btn-close-drawer").addEventListener("click", closeInspector);
+    viewportEl.addEventListener("click", () => { if (!state.dragMoved && state.selectedNode) closeInspector(); });
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      else fallbackCopy(text, msg);
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast(msg); } catch (_) { showToast("Erro ao copiar."); }
+      document.body.removeChild(ta);
+    }
+    document.getElementById("btn-copy-node-spec").addEventListener("click", (e) => copyText(e.currentTarget.dataset.copyPayload || "", "Especificação copiada!"));
+    document.getElementById("btn-copy-excalidraw").addEventListener("click", () => copyText(JSON.stringify(buildExcalidrawJson(), null, 2), "Excalidraw JSON copiado!"));
+    document.getElementById("btn-dl-excalidraw").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(buildExcalidrawJson(), null, 2)], { type: "application/json" }));
+      a.download = "sales-insights-rag-roadmap.excalidraw"; a.click(); showToast("Arquivo .excalidraw baixado!");
+    });
+    document.getElementById("btn-dl-svg").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svgEl)], { type: "image/svg+xml;charset=utf-8" }));
+      a.download = "sales-insights-rag-roadmap.svg"; a.click(); showToast("SVG exportado!");
+    });
+    document.getElementById("btn-dl-png").addEventListener("click", () => {
+      const w = parseFloat(svgEl.getAttribute("width")) || state.canvasW, h = parseFloat(svgEl.getAttribute("height")) || state.canvasH;
+      const img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svgEl)], { type: "image/svg+xml;charset=utf-8" }));
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
+        const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height); ctx.scale(2, 2); ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+        c.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "sales-insights-rag-roadmap.png"; a.click(); showToast("PNG 2x exportado!"); }, "image/png");
+      };
+      img.src = url;
+    });
+
+    renderRoadmap();
+    fitToViewport();
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# API & Server
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+
+# Database & ORM (PostgreSQL + SQLite)
+sqlalchemy>=2.0.36,<3.0.0
+psycopg[binary]>=3.2.3,<4.0.0
+
+# LangChain & Multi-Provider LLMs (Groq Llama, Google Gemini, OpenAI, Ollama)
+langchain>=0.3.14,<1.0.0
+langchain-core>=0.3.29,<1.0.0
+langchain-groq>=0.2.3,<1.0.0
+langchain-google-genai>=2.0.8,<3.0.0
+langchain-openai>=0.3.0,<1.0.0
+langchain-ollama>=0.2.2,<1.0.0
+
+# SQL Read-Only AST Validation
+sqlparse>=0.5.3,<1.0.0
+
+# Testing & Quality
+httpx>=0.28.1,<1.0.0
+pytest>=8.3.4,<9.0.0
+ruff>=0.8.6,<1.0.0

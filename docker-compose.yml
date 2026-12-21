@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sales_insights_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-sales_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      # Executa automaticamente o script_dump_banco.txt original (sintaxe PostgreSQL nativa)
+      - ./script_dump_banco.txt:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - postgres_sales_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sales_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sales_insights_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-sales_db}
+      AUTO_SEED_ON_STARTUP: "true"
+      DUMP_SQL_PATH: /app/script_dump_banco.txt
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_sales_data:
